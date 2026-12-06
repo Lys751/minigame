@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find The Job — The World of Work</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Use Inter font family across the entire application */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(20, 184, 166, 0.16), transparent 40%),
+        linear-gradient(180deg, #f8fafc 0%, #eef6f7 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Subtle decorative studio frame around the mystery picture */
+    .picture-frame-shell {
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(245, 158, 11, 0.18), rgba(14, 116, 144, 0.14));
+      padding: 8px;
+      border-radius: 26px;
+      box-shadow: 0 20px 45px -18px rgba(15, 23, 42, 0.25);
+    }
+
+    /* 5 rows x 4 columns grid overlay on top of the mystery picture */
+    .mystery-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Individual numbered cover square */
+    .cover-square {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.58);
+      background: linear-gradient(145deg, #115e59 0%, #0f766e 48%, #0d9488 100%);
+      color: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -4px 10px rgba(15, 23, 42, 0.22);
+      transition: transform 0.2s ease, opacity 0.45s ease, background 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .cover-square::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 8px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    .cover-square:hover {
+      background: linear-gradient(145deg, #0f766e 0%, #14b8a6 55%, #0d9488 100%);
+      transform: scale(1.015);
+      z-index: 4;
+    }
+
+    /* Highlight state for the currently selected square */
+    .cover-square.is-selected {
+      background: linear-gradient(145deg, #f59e0b 0%, #fbbf24 52%, #ea580c 100%);
+      color: #0f172a;
+      border-color: #ffffff;
+      box-shadow: inset 0 0 0 2px #ffffff, 0 0 22px rgba(245, 158, 11, 0.72);
+      z-index: 6;
+    }
+
+    .cover-square.is-selected::after {
+      border-color: rgba(15, 23, 42, 0.24);
+    }
+
+    /* Revealed state fades out to expose the mystery picture underneath */
+    .cover-square.is-revealed {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.22);
+      color: transparent;
+      box-shadow: none;
+      opacity: 1;
+      z-index: 2;
+    }
+
+    .cover-square.is-revealed::after {
+      display: none;
+    }
+
+    .cover-square.is-revealed span {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .cover-square.is-revealed:hover {
+      background: rgba(15, 23, 42, 0.16);
+      color: transparent;
+      border-color: rgba(255, 255, 255, 0.55);
+      transform: none;
+      z-index: 5;
+    }
+
+    .cover-square.is-revealed.is-selected {
+      background: rgba(245, 158, 11, 0.14);
+      border: 2px solid #fbbf24;
+      color: transparent;
+      box-shadow: inset 0 0 0 1.5px #fbbf24;
+      z-index: 6;
+    }
+
+    /* Urgent pulse when 15s clue countdown is under 4 seconds */
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .is-urgent {
+      animation: urgentPulse 0.8s ease-in-out infinite;
+    }
+
+    /* Subtle entrance animation for newly unlocked clues */
+    @keyframes clueFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-clue {
+      animation: clueFadeIn 0.28s ease-out forwards;
+    }
+
+    /* Celebration confetti pieces */
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(-12px) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(540deg);
+        opacity: 0;
+      }
+    }
+
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 14px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 90;
+      animation: confettiFall linear forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-900">
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="bg-white/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 grid grid-cols-1 md:grid-cols-3 items-center gap-3">
+      <div class="hidden md:block"></div>
+
+      <!-- Centered Large Uppercase Game Title -->
+      <div class="text-center">
+        <h1 class="text-2xl sm:text-3xl font-extrabold uppercase tracking-wider text-slate-900 leading-tight">
+          FIND THE JOB
+        </h1>
+      </div>
+
+      <!-- Controls: Game Rules, Image Upload, Reset -->
+      <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 sm:gap-2.5">
+        <!-- Game Rules Button -->
+        <button
+          type="button"
+          onclick="openRulesModal()"
+          class="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition cursor-pointer"
+        >
+          📜 Game Rules
+        </button>
+
+        <!-- Reset Game Button -->
+        <button
+          type="button"
+          onclick="resetGame()"
+          class="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer"
+        >
+          ↺ Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- LEFT COLUMN: MYSTERY PICTURE + 5x4 COVER GRID (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <!-- Progress & Quick Instructions Strip -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 text-xs sm:text-sm font-medium text-slate-700 flex-wrap">
+          <span>
+            Pieces Revealed: <strong id="revealed-count" class="text-teal-700">0</strong> / 20
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Selected
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-teal-700 inline-block"></span> Covered (1–20)
+          </span>
+        </div>
+        <span class="text-xs text-slate-500">
+          Tap any square on the picture to select its question
+        </span>
+      </div>
+
+      <!-- Mystery Picture Container with 5x4 Grid Overlay -->
+      <div class="picture-frame-shell">
+        <div class="relative w-full aspect-[16/10] bg-slate-900 rounded-[20px] overflow-hidden border border-white/60 shadow-inner">
+          <img
+            id="mystery-image"
+            src="2.jpg"
+            alt="Mystery Picture — ILO Employment Opportunity"
+            class="w-full h-full object-cover block select-none"
+          />
+
+          <!-- 5 rows x 4 columns = 20 interactive squares -->
+          <div id="mystery-grid" class="mystery-grid" aria-label="20-piece mystery picture grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: ACTIVE QUESTION, 15s CLUE TIMER & ANSWER REVEAL (5 cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="bg-white/95 rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-lg flex flex-col gap-4">
+        <!-- Empty state prompt before a square is clicked -->
+        <div id="question-empty-state" class="py-10 px-4 text-center flex flex-col items-center justify-center gap-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl font-extrabold">
+            ?
+          </div>
+          <h2 class="text-lg font-extrabold text-slate-900">
+            Select a Square to Show Question
+          </h2>
+          <p class="text-sm text-slate-500 max-w-xs">
+            Click any numbered square (1–20) on the picture to reveal its question and start the 15-second timer.
+          </p>
+        </div>
+
+        <!-- Active Question Content (hidden until a square is clicked) -->
+        <div id="question-active-content" class="hidden flex flex-col gap-4">
+          <!-- Question Header & 15s Countdown Badge -->
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <span id="question-badge" class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+                Question #1 of 20
+              </span>
+              <h2 id="question-status-title" class="text-lg font-extrabold text-slate-900 mt-1.5">
+                Guess the Occupation
+              </h2>
+            </div>
+
+            <div class="text-right shrink-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Question Timer
+              </div>
+              <div id="question-seconds" class="font-mono text-lg font-extrabold text-amber-600">
+                15s
+              </div>
+              <div id="clue-seconds" class="text-[11px] font-semibold text-teal-700 mt-0.5">
+                Clue in 15s
+              </div>
+            </div>
+          </div>
+
+          <!-- 15-Second Clue Countdown Progress Bar -->
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              id="clue-progress-bar"
+              class="h-full bg-gradient-to-r from-teal-600 to-amber-500 transition-all duration-100"
+              style="width: 100%;"
+            ></div>
+          </div>
+
+          <!-- Clues Container (Hard -> Medium -> Easy) -->
+          <div id="clues-list" class="flex flex-col gap-2.5"></div>
+
+          <!-- Revealed Answer Box (shown once piece is revealed) -->
+          <div id="answer-box" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 animate-clue">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Occupation Answer
+            </div>
+            <div id="answer-text" class="text-lg font-extrabold text-emerald-950 mt-0.5"></div>
+          </div>
+
+          <!-- Feedback Banner -->
+          <div id="feedback-banner" class="hidden rounded-xl px-3.5 py-2.5 text-sm font-medium animate-clue"></div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <button
+              id="next-clue-btn"
+              type="button"
+              onclick="revealNextClue()"
+              class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition cursor-pointer"
+            >
+              💡 Reveal Next Clue Now
+            </button>
+
+            <button
+              id="reveal-answer-btn"
+              type="button"
+              onclick="revealCurrentPiece()"
+              class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition cursor-pointer"
+            >
+              🔓 Show Answer &amp; Reveal Piece
+            </button>
+          </div>
+
+          <!-- Navigation Buttons Between Questions -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs font-semibold text-slate-600">
+            <button
+              type="button"
+              onclick="selectPreviousSquare()"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            >
+              ← Previous (#)
+            </button>
+            <button
+              type="button"
+              onclick="selectNextUnrevealed()"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            >
+              Next Unrevealed →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== GAME RULES MODAL ==================== -->
+  <div
+    id="rules-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 sm:p-8"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rules-modal-title"
+  >
+    <div class="bg-white max-w-4xl w-full max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-clue">
+      <div class="bg-gradient-to-r from-teal-700 to-teal-900 text-white px-7 sm:px-10 py-6 flex items-center justify-between shrink-0">
+        <h2 id="rules-modal-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          📜 Game Rules — Find The Job
+        </h2>
+        <button
+          type="button"
+          onclick="closeRulesModal()"
+          class="text-white/80 hover:text-white text-3xl font-bold leading-none px-3 py-1 rounded-xl hover:bg-white/10 transition cursor-pointer"
+          aria-label="Close rules"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-7 sm:p-10 space-y-5 text-base sm:text-lg text-slate-700 leading-relaxed overflow-y-auto">
+        <p><strong>1. Objective:</strong> Guess all <strong>20 occupations</strong> and reveal the full 5×4 mystery picture.</p>
+        <p><strong>2. Choosing &amp; Timing a Question:</strong> Tap any numbered square (<strong>1–20</strong>) on the picture grid to select its question and immediately start its <strong>15-second</strong> countdown.</p>
+        <p><strong>3. 15-Second Auto-Clue Timer:</strong> Each question starts with <strong>Clue 1 (Hard)</strong>. Every <strong>15 seconds</strong> while the question timer is running, the next clue automatically appears (up to 3 clues). You can also tap <em>Reveal Next Clue Now</em> at any time.</p>
+        <p><strong>4. Revealing a Piece:</strong> Once a player or team guesses the job correctly, tap <strong>Show Answer &amp; Reveal Piece</strong> to display the answer and uncover that section of the picture.</p>
+        <p class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950"><strong>5. Special Mystery Picture Reward:</strong> Anyone who guesses the <strong>mystery picture</strong> wins <strong>1 special prize</strong>!</p>
+      </div>
+
+      <div class="px-7 sm:px-10 py-5 sm:py-6 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button
+          type="button"
+          onclick="closeRulesModal()"
+          class="px-8 py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-base sm:text-lg shadow-sm transition cursor-pointer"
+        >
+          Got It, Let's Play!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ENDGAME MODAL ==================== -->
+  <div
+    id="endgame-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="endgame-title"
+  >
+    <div class="bg-white max-w-md w-full rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-8 text-center animate-clue">
+      <div id="endgame-icon" class="text-5xl mb-3">🏆</div>
+      <h2 id="endgame-title" class="text-2xl font-extrabold text-slate-900">
+        Tổ chức Lao động Quốc tế (ILO)!
+      </h2>
+      <p id="endgame-subtitle" class="text-sm text-slate-600 mt-2">
+        Chúc mừng! Toàn bộ bức ảnh bí mật (ILO — Employment Opportunity) đã được mở khóa.
+      </p>
+
+      <div class="my-6 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+        <div class="text-xs font-semibold uppercase text-slate-500">Pieces Opened</div>
+        <div id="endgame-revealed" class="text-2xl font-extrabold text-teal-700 mt-0.5">0/20</div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3">
+        <button
+          type="button"
+          onclick="closeEndgameModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition cursor-pointer"
+        >
+          View Picture
+        </button>
+        <button
+          type="button"
+          onclick="closeEndgameModal(); resetGame();"
+          class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm transition cursor-pointer"
+        >
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==================== CONSTANTS & 20 OCCUPATION QUESTIONS ==================== */
+    const TOTAL_SQUARES = 20;
+    const CLUE_AUTO_SECONDS = 15; // 15 seconds per clue step
+
+    const QUESTIONS = [
+      {
+        id: 1,
+        answer: "Doctor",
+        clues: [
+          "They diagnose illnesses, interpret medical tests, and prescribe treatments in hospitals or clinics.",
+          "Often seen wearing a white coat with a stethoscope around their neck.",
+          "A medical professional who treats sick or injured patients."
+        ]
+      },
+      {
+        id: 2,
+        answer: "Teacher",
+        clues: [
+          "They plan lessons, explain new concepts, and guide students' academic growth.",
+          "Often stands in front of a board or classroom holding teaching materials.",
+          "An educator who helps students learn subjects in school."
+        ]
+      },
+      {
+        id: 3,
+        answer: "Chef",
+        clues: [
+          "They design menus, balance flavors, and oversee kitchen preparation under fast-paced service.",
+          "Frequently wears a tall hat or apron while cooking with knives and pans.",
+          "A skilled professional cook who prepares meals in a restaurant."
+        ]
+      },
+      {
+        id: 4,
+        answer: "Police Officer",
+        clues: [
+          "They patrol neighborhoods, enforce laws, and respond to public safety emergencies.",
+          "Often wears a uniform and badge while keeping communities safe.",
+          "A law enforcement officer who protects people and prevents crime."
+        ]
+      },
+      {
+        id: 5,
+        answer: "Architect",
+        clues: [
+          "They combine structural safety, aesthetics, and spatial planning to design buildings.",
+          "Works with blueprints, floor plans, and scale models before construction begins.",
+          "A designer who plans and draws blueprints for houses and buildings."
+        ]
+      },
+      {
+        id: 6,
+        answer: "Journalist",
+        clues: [
+          "They investigate events, interview sources, and verify facts under tight deadlines.",
+          "Writes news articles or reports stories for newspapers, TV, or online media.",
+          "A reporter who gathers news and tells true stories to the public."
+        ]
+      },
+      {
+        id: 7,
+        answer: "Pilot",
+        clues: [
+          "They check flight instruments, coordinate with air traffic control, and manage fuel and weather.",
+          "Sits in the cockpit of an airplane during takeoff, cruising, and landing.",
+          "Someone who flies an aircraft from one destination to another."
+        ]
+      },
+      {
+        id: 8,
+        answer: "Graphic Designer",
+        clues: [
+          "They use typography, color theory, and layout hierarchy to communicate visual ideas.",
+          "Creates logos, posters, social media visuals, and brand identities.",
+          "An artist who designs visual graphics using digital tools."
+        ]
+      },
+      {
+        id: 9,
+        answer: "Software Developer",
+        clues: [
+          "They write, test, and debug code to build apps, websites, or systems.",
+          "Solves logical problems using programming languages and version control.",
+          "A tech specialist who creates computer programs and mobile apps."
+        ]
+      },
+      {
+        id: 10,
+        answer: "Psychologist",
+        clues: [
+          "They study human behavior, cognition, and emotional well-being using evidence-based methods.",
+          "Conducts counseling sessions or research to help people cope with stress and mental health.",
+          "A mental health expert who studies the mind and human behavior."
+        ]
+      },
+      {
+        id: 11,
+        answer: "Accountant",
+        clues: [
+          "They audit ledgers, track expenses, and prepare financial statements or tax filings.",
+          "Works closely with spreadsheets, balance sheets, and annual budgets.",
+          "A financial professional who manages money records and numbers for businesses."
+        ]
+      },
+      {
+        id: 12,
+        answer: "Translator",
+        clues: [
+          "They convert written text from one language to another while preserving tone and meaning.",
+          "Pays close attention to idioms, cultural context, and accurate terminology.",
+          "A language specialist who turns books, documents, or websites into another language."
+        ]
+      },
+      {
+        id: 13,
+        answer: "Engineer",
+        clues: [
+          "They apply math and physics to build machines, bridges, circuits, or systems.",
+          "Tests prototypes and improves efficiency or safety in technical projects.",
+          "A problem-solver who designs and builds machines, structures, or technology."
+        ]
+      },
+      {
+        id: 14,
+        answer: "Hairdresser",
+        clues: [
+          "They consult with clients on face shapes and styles before cutting or coloring hair.",
+          "Uses scissors, combs, clippers, and blow-dryers in a salon.",
+          "A stylist who washes, cuts, styles, and colors people's hair."
+        ]
+      },
+      {
+        id: 15,
+        answer: "Marketing Specialist",
+        clues: [
+          "They research target audiences, position products, and run promotional campaigns.",
+          "Tracks engagement, conversions, and brand awareness across channels.",
+          "Someone who promotes products or services to attract customers."
+        ]
+      },
+      {
+        id: 16,
+        answer: "Cybersecurity Specialist",
+        clues: [
+          "They monitor networks for vulnerabilities, intrusions, and phishing threats.",
+          "Sets up encryption, firewalls, and access controls to protect sensitive data.",
+          "A digital defender who keeps computer systems and data safe from hackers."
+        ]
+      },
+      {
+        id: 17,
+        answer: "Farmer",
+        clues: [
+          "They cultivate soil, plant seasonal crops, or raise livestock depending on weather cycles.",
+          "Works outdoors on fields, orchards, or ranches to produce food.",
+          "Someone who grows crops or raises animals on a farm."
+        ]
+      },
+      {
+        id: 18,
+        answer: "Physiotherapist",
+        clues: [
+          "They design tailored exercise and movement plans to restore mobility after injury.",
+          "Helps patients reduce pain, rebuild strength, and regain physical independence.",
+          "A health specialist who uses physical therapy and exercises to help bodies recover."
+        ]
+      },
+      {
+        id: 19,
+        answer: "Forensic Scientist",
+        clues: [
+          "They examine physical evidence using scientific lab techniques to support investigations.",
+          "Analyzes trace materials, fingerprints, or samples carefully without contaminating them.",
+          "A scientist who uses lab science to analyze evidence and help solve mysteries or cases."
+        ]
+      },
+      {
+        id: 20,
+        answer: "Human Resources Specialist",
+        clues: [
+          "They handle recruitment, onboarding, employee relations, and workplace policies.",
+          "Helps match candidates to roles and supports staff growth within a company.",
+          "A team specialist who helps hire, support, and manage people at work."
+        ]
+      }
+    ];
+
+    /* ==================== GAME STATE ==================== */
+    const QUESTION_TIMER_SECONDS = 15; // 15s countdown per question
+
+    const state = {
+      currentIndex: -1,
+      questionShown: false,
+      revealedSquares: Array(TOTAL_SQUARES).fill(false),
+      unlockedClues: Array(TOTAL_SQUARES).fill(1), // Each question starts with Clue 1 shown
+      questionActive: false, // Starts counting down when a square is clicked
+      gameCompleted: false,
+      clueTimerInterval: null,
+      clueElapsedMs: 0,
+      questionTimeLeft: QUESTION_TIMER_SECONDS,
+      questionTimeUpNotified: Array(TOTAL_SQUARES).fill(false)
+    };
+
+    /* ==================== SAFE HTML HELPER ==================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /* ==================== SVG FALLBACK MYSTERY ILLUSTRATION ==================== */
+    function renderFallbackIllustration() {
+      const img = document.getElementById("mystery-image");
+      if (!img) return;
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750">
+          <rect width="1200" height="750" fill="#2d4496"/>
+          <!-- Outer Olive Wreath & Gear Emblem (ILO Style) -->
+          <g transform="translate(275, 375)" fill="none" stroke="#ffffff">
+            <!-- Laurel branches -->
+            <path d="M-15 165 C-145 145 -195 30 -165 -105" stroke-width="10" stroke-linecap="round"/>
+            <path d="M15 165 C145 145 195 30 165 -105" stroke-width="10" stroke-linecap="round"/>
+            <path d="M-40 175 L40 148 M40 175 L-40 148" stroke-width="8" stroke-linecap="round"/>
+            <!-- Leaves Left -->
+            <g fill="#ffffff" stroke="none">
+              <ellipse cx="-82" cy="148" rx="22" ry="9" transform="rotate(-25 -82 148)"/>
+              <ellipse cx="-122" cy="115" rx="24" ry="9" transform="rotate(-42 -122 115)"/>
+              <ellipse cx="-148" cy="70" rx="25" ry="9" transform="rotate(-60 -148 70)"/>
+              <ellipse cx="-162" cy="18" rx="25" ry="9" transform="rotate(-76 -162 18)"/>
+              <ellipse cx="-164" cy="-35" rx="25" ry="9" transform="rotate(-90 -164 -35)"/>
+              <ellipse cx="-154" cy="-86" rx="23" ry="9" transform="rotate(-105 -154 -86)"/>
+              <ellipse cx="-68" cy="122" rx="19" ry="8" transform="rotate(15 -68 122)"/>
+              <ellipse cx="-102" cy="88" rx="20" ry="8" transform="rotate(-5 -102 88)"/>
+              <ellipse cx="-125" cy="44" rx="21" ry="8" transform="rotate(-25 -125 44)"/>
+              <ellipse cx="-136" cy="-5" rx="21" ry="8" transform="rotate(-42 -136 -5)"/>
+              <ellipse cx="-134" cy="-55" rx="20" ry="8" transform="rotate(-58 -134 -55)"/>
+            </g>
+            <!-- Leaves Right -->
+            <g fill="#ffffff" stroke="none">
+              <ellipse cx="82" cy="148" rx="22" ry="9" transform="rotate(25 82 148)"/>
+              <ellipse cx="122" cy="115" rx="24" ry="9" transform="rotate(42 122 115)"/>
+              <ellipse cx="148" cy="70" rx="25" ry="9" transform="rotate(60 148 70)"/>
+              <ellipse cx="162" cy="18" rx="25" ry="9" transform="rotate(76 162 18)"/>
+              <ellipse cx="164" cy="-35" rx="25" ry="9" transform="rotate(90 164 -35)"/>
+              <ellipse cx="154" cy="-86" rx="23" ry="9" transform="rotate(105 154 -86)"/>
+              <ellipse cx="68" cy="122" rx="19" ry="8" transform="rotate(-15 68 122)"/>
+              <ellipse cx="102" cy="88" rx="20" ry="8" transform="rotate(5 102 88)"/>
+              <ellipse cx="125" cy="44" rx="21" ry="8" transform="rotate(25 125 44)"/>
+              <ellipse cx="136" cy="-5" rx="21" ry="8" transform="rotate(42 136 -5)"/>
+              <ellipse cx="134" cy="-55" rx="20" ry="8" transform="rotate(58 134 -55)"/>
+            </g>
+            <!-- Gear Ring -->
+            <circle cx="0" cy="-12" r="102" stroke-width="18" stroke-dasharray="28 16"/>
+            <circle cx="0" cy="-12" r="88" stroke-width="10"/>
+            <!-- ILO Letters -->
+            <text x="0" y="22" text-anchor="middle" fill="#ffffff" stroke="none" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="700" letter-spacing="2">ILO</text>
+          </g>
+          <!-- Right Text: EMPLOYMENT OPPORTUNITY -->
+          <text x="485" y="345" fill="#ffffff" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-weight="700" letter-spacing="2">
+            EMPLOYMENT
+          </text>
+          <text x="485" y="445" fill="#ffffff" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-weight="700" letter-spacing="2">
+            OPPORTUNITY
+          </text>
+        </svg>
+      `.trim();
+
+      img.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function attachMysteryImageFallback() {
+      const img = document.getElementById("mystery-image");
+      if (!img) return;
+      img.addEventListener("error", () => {
+        renderFallbackIllustration();
+      });
+      if (!img.src || (img.complete && img.naturalWidth === 0)) {
+        renderFallbackIllustration();
+      }
+    }
+
+    /* ==================== CUSTOM IMAGE UPLOAD ==================== */
+    function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById("mystery-image");
+        if (img && e.target && typeof e.target.result === "string") {
+          img.src = e.target.result;
+          showFeedback("🖼️ Custom mystery image loaded!", "info");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ==================== 5x4 GRID RENDERING & SELECTION ==================== */
+    function buildGrid() {
+      const gridEl = document.getElementById("mystery-grid");
+      if (!gridEl) return;
+
+      gridEl.innerHTML = "";
+
+      for (let i = 0; i < TOTAL_SQUARES; i++) {
+        const square = document.createElement("button");
+        square.type = "button";
+        square.className = "cover-square";
+        square.dataset.index = String(i);
+        square.setAttribute("aria-label", `Select question ${i + 1}`);
+        square.innerHTML = `<span class="text-lg sm:text-2xl font-extrabold">${i + 1}</span>`;
+
+        square.addEventListener("click", () => {
+          selectSquare(i);
+        });
+
+        gridEl.appendChild(square);
+      }
+    }
+
+    function updateGridVisuals() {
+      const squares = document.querySelectorAll("#mystery-grid .cover-square");
+      squares.forEach((sq, idx) => {
+        const isSelected = idx === state.currentIndex;
+        const isRevealed = Boolean(state.revealedSquares[idx]);
+
+        sq.classList.toggle("is-selected", isSelected);
+        sq.classList.toggle("is-revealed", isRevealed);
+      });
+
+      const revealedTotal = state.revealedSquares.filter(Boolean).length;
+      const countEl = document.getElementById("revealed-count");
+      if (countEl) {
+        countEl.textContent = String(revealedTotal);
+      }
+    }
+
+    function selectSquare(index) {
+      if (index < 0 || index >= TOTAL_SQUARES) return;
+      state.currentIndex = index;
+      state.questionShown = true;
+      state.clueElapsedMs = 0;
+      state.questionTimeLeft = QUESTION_TIMER_SECONDS;
+      state.questionTimeUpNotified[index] = false;
+      // Clicking a question/square immediately reveals it and starts its 15s countdown
+      state.questionActive = !state.gameCompleted && !state.revealedSquares[index];
+      clearFeedback();
+      updateGridVisuals();
+      renderQuestionPanel();
+      startClueTimer(true);
+    }
+
+    function selectPreviousSquare() {
+      const baseIndex = state.currentIndex >= 0 ? state.currentIndex : 0;
+      const prevIdx = (baseIndex - 1 + TOTAL_SQUARES) % TOTAL_SQUARES;
+      selectSquare(prevIdx);
+    }
+
+    function selectNextUnrevealed() {
+      const baseIndex = state.currentIndex >= 0 ? state.currentIndex : -1;
+      for (let offset = 1; offset <= TOTAL_SQUARES; offset++) {
+        const candidate = (baseIndex + offset + TOTAL_SQUARES) % TOTAL_SQUARES;
+        if (!state.revealedSquares[candidate]) {
+          selectSquare(candidate);
+          return;
+        }
+      }
+      selectSquare((baseIndex + 1 + TOTAL_SQUARES) % TOTAL_SQUARES);
+    }
+
+    /* ==================== QUESTION PANEL & CLUES ==================== */
+    function renderQuestionPanel() {
+      const emptyStateEl = document.getElementById("question-empty-state");
+      const activeContentEl = document.getElementById("question-active-content");
+
+      if (!state.questionShown || state.currentIndex < 0) {
+        if (emptyStateEl) emptyStateEl.classList.remove("hidden");
+        if (activeContentEl) activeContentEl.classList.add("hidden");
+        return;
+      }
+
+      if (emptyStateEl) emptyStateEl.classList.add("hidden");
+      if (activeContentEl) activeContentEl.classList.remove("hidden");
+
+      const q = QUESTIONS[state.currentIndex];
+      const isRevealed = Boolean(state.revealedSquares[state.currentIndex]);
+      const unlockedCount = state.unlockedClues[state.currentIndex] || 1;
+      const labels = ["Clue 1 (Hard)", "Clue 2 (Medium)", "Clue 3 (Easy)"];
+
+      const badgeEl = document.getElementById("question-badge");
+      const titleEl = document.getElementById("question-status-title");
+      const cluesListEl = document.getElementById("clues-list");
+      const answerBoxEl = document.getElementById("answer-box");
+      const answerTextEl = document.getElementById("answer-text");
+      const nextClueBtn = document.getElementById("next-clue-btn");
+      const revealAnsBtn = document.getElementById("reveal-answer-btn");
+
+      if (badgeEl) {
+        badgeEl.textContent = `Question #${q.id} of ${TOTAL_SQUARES}`;
+      }
+      if (titleEl) {
+        titleEl.textContent = isRevealed ? `Revealed: ${q.answer}` : "Guess the Occupation";
+      }
+
+      if (cluesListEl) {
+        const clueStyles = [
+          { badge: "bg-rose-100 text-rose-800 border-rose-200", card: "bg-rose-50/45 border-rose-200/80" },
+          { badge: "bg-amber-100 text-amber-900 border-amber-200", card: "bg-amber-50/55 border-amber-200/80" },
+          { badge: "bg-teal-100 text-teal-800 border-teal-200", card: "bg-teal-50/55 border-teal-200/80" }
+        ];
+        cluesListEl.innerHTML = "";
+        for (let c = 0; c < unlockedCount; c++) {
+          const styleSet = clueStyles[c] || clueStyles[0];
+          const card = document.createElement("div");
+          card.className = `rounded-xl border p-3.5 animate-clue ${styleSet.card}`;
+          card.innerHTML = `
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border mb-1.5 ${styleSet.badge}">
+              ${escapeHtml(labels[c])}
+            </span>
+            <p class="text-sm text-slate-800 leading-relaxed">
+              ${escapeHtml(q.clues[c])}
+            </p>
+          `;
+          cluesListEl.appendChild(card);
+        }
+      }
+
+      if (answerBoxEl && answerTextEl) {
+        if (isRevealed) {
+          answerTextEl.textContent = q.answer;
+          answerBoxEl.classList.remove("hidden");
+        } else {
+          answerBoxEl.classList.add("hidden");
+        }
+      }
+
+      if (nextClueBtn) {
+        const allCluesShown = unlockedCount >= q.clues.length;
+        nextClueBtn.disabled = isRevealed || allCluesShown;
+        nextClueBtn.classList.toggle("opacity-40", nextClueBtn.disabled);
+        nextClueBtn.classList.toggle("cursor-not-allowed", nextClueBtn.disabled);
+        nextClueBtn.textContent = allCluesShown
+          ? "All 3 Clues Shown"
+          : `💡 Reveal Clue ${unlockedCount + 1} Now`;
+      }
+
+      if (revealAnsBtn) {
+        revealAnsBtn.classList.toggle("hidden", isRevealed);
+      }
+
+      updateClueTimerUI();
+    }
+
+    function revealNextClue() {
+      const idx = state.currentIndex;
+      if (!state.questionShown || idx < 0 || state.revealedSquares[idx]) return;
+
+      const maxClues = QUESTIONS[idx].clues.length;
+      if (state.unlockedClues[idx] < maxClues) {
+        state.unlockedClues[idx] += 1;
+        state.clueElapsedMs = 0;
+        renderQuestionPanel();
+      }
+    }
+
+    function revealCurrentPiece() {
+      const idx = state.currentIndex;
+      if (!state.questionShown || idx < 0 || state.revealedSquares[idx]) return;
+
+      stopClueTimer();
+      state.revealedSquares[idx] = true;
+      state.unlockedClues[idx] = QUESTIONS[idx].clues.length;
+
+      const q = QUESTIONS[idx];
+      const safeAnswer = escapeHtml(q.answer);
+      updateGridVisuals();
+      renderQuestionPanel();
+      spawnMiniConfetti(20);
+      showFeedback(`🔓 Piece #${q.id} revealed! Answer: <strong>${safeAnswer}</strong>.`, "success");
+
+      const totalRevealed = state.revealedSquares.filter(Boolean).length;
+      if (totalRevealed === TOTAL_SQUARES && !state.gameCompleted) {
+        state.gameCompleted = true;
+        state.questionActive = false;
+        setTimeout(() => {
+          spawnMiniConfetti(45);
+          showEndgameModal(true);
+        }, 700);
+      }
+    }
+
+    /* ==================== 15-SECOND CLUE & PER-QUESTION TIMER ==================== */
+    function startClueTimer(resetElapsed = false) {
+      stopClueTimer();
+      if (resetElapsed) {
+        state.clueElapsedMs = 0;
+      }
+
+      const idx = state.currentIndex;
+      if (!state.questionShown || idx < 0 || state.gameCompleted || state.revealedSquares[idx]) {
+        updateClueTimerUI();
+        return;
+      }
+
+      state.questionActive = true;
+      const stepMs = 100;
+      const limitMs = CLUE_AUTO_SECONDS * 1000;
+
+      state.clueTimerInterval = setInterval(() => {
+        const rulesOpen = !document.getElementById("rules-modal")?.classList.contains("hidden");
+        const endgameOpen = !document.getElementById("endgame-modal")?.classList.contains("hidden");
+
+        // Advance per-question and clue countdowns whenever this question is active and unrevealed
+        if (!state.questionActive || rulesOpen || endgameOpen || document.hidden) {
+          updateClueTimerUI();
+          return;
+        }
+
+        const currentIdx = state.currentIndex;
+        if (currentIdx < 0 || state.revealedSquares[currentIdx]) {
+          updateClueTimerUI();
+          return;
+        }
+
+        state.clueElapsedMs += stepMs;
+        state.questionTimeLeft = Math.max(0, QUESTION_TIMER_SECONDS - state.clueElapsedMs / 1000);
+
+        if (state.clueElapsedMs >= limitMs) {
+          state.questionTimeLeft = 0;
+          if (!state.questionTimeUpNotified[currentIdx]) {
+            state.questionTimeUpNotified[currentIdx] = true;
+            showFeedback(
+              `⏱️ Time's up for <strong>Question #${QUESTIONS[currentIdx].id}</strong>!`,
+              "info"
+            );
+          }
+
+          if (state.unlockedClues[currentIdx] < QUESTIONS[currentIdx].clues.length) {
+            state.clueElapsedMs = 0;
+            state.questionTimeLeft = QUESTION_TIMER_SECONDS;
+            state.questionTimeUpNotified[currentIdx] = false;
+            state.unlockedClues[currentIdx] += 1;
+            renderQuestionPanel();
+          } else {
+            updateClueTimerUI();
+          }
+        } else {
+          updateClueTimerUI();
+        }
+      }, stepMs);
+
+      updateClueTimerUI();
+    }
+
+    function stopClueTimer() {
+      if (state.clueTimerInterval) {
+        clearInterval(state.clueTimerInterval);
+        state.clueTimerInterval = null;
+      }
+    }
+
+    function updateClueTimerUI() {
+      const qSecEl = document.getElementById("question-seconds");
+      const secEl = document.getElementById("clue-seconds");
+      const barEl = document.getElementById("clue-progress-bar");
+      const idx = state.currentIndex;
+      if (!state.questionShown || idx < 0) return;
+
+      const isRevealed = Boolean(state.revealedSquares[idx]);
+      const allCluesShown = state.unlockedClues[idx] >= QUESTIONS[idx].clues.length;
+
+      if (isRevealed) {
+        if (qSecEl) {
+          qSecEl.textContent = "Done";
+          qSecEl.classList.remove("text-rose-600", "is-urgent");
+          qSecEl.classList.add("text-emerald-700");
+        }
+        if (secEl) secEl.textContent = "Piece revealed";
+        if (barEl) barEl.style.width = "100%";
+        return;
+      }
+
+      const limitMs = CLUE_AUTO_SECONDS * 1000;
+      const remainingMs = Math.max(0, limitMs - state.clueElapsedMs);
+      const remainingSec = Math.ceil(remainingMs / 1000);
+      const pct = Math.max(0, Math.min(100, (remainingMs / limitMs) * 100));
+      const isUrgent = remainingSec > 0 && remainingSec <= 4;
+
+      if (qSecEl) {
+        qSecEl.textContent = `${remainingSec}s`;
+        qSecEl.classList.remove("text-emerald-700");
+        qSecEl.classList.toggle("text-rose-600", isUrgent);
+        qSecEl.classList.toggle("is-urgent", isUrgent);
+        qSecEl.classList.toggle("text-amber-600", !isUrgent);
+      }
+
+      if (secEl) {
+        secEl.textContent = allCluesShown ? "All 3 clues shown" : `Clue in ${remainingSec}s`;
+        secEl.classList.toggle("text-rose-600", !allCluesShown && isUrgent);
+        secEl.classList.toggle("text-teal-700", allCluesShown || !isUrgent);
+      }
+
+      if (barEl) barEl.style.width = `${pct}%`;
+    }
+
+    /* ==================== FEEDBACK & CONFETTI ==================== */
+    function showFeedback(htmlMessage, variant = "info") {
+      const banner = document.getElementById("feedback-banner");
+      if (!banner) return;
+
+      banner.className = "rounded-xl px-3.5 py-2.5 text-sm font-medium animate-clue";
+      if (variant === "success") {
+        banner.classList.add("bg-emerald-50", "text-emerald-900", "border", "border-emerald-200");
+      } else {
+        banner.classList.add("bg-sky-50", "text-sky-900", "border", "border-sky-200");
+      }
+      banner.innerHTML = htmlMessage;
+      banner.classList.remove("hidden");
+    }
+
+    function clearFeedback() {
+      const banner = document.getElementById("feedback-banner");
+      if (banner) {
+        banner.classList.add("hidden");
+        banner.innerHTML = "";
+      }
+    }
+
+    function spawnMiniConfetti(count = 16) {
+      const colors = ["#fbbf24", "#0f766e", "#84cc16", "#f97316", "#38bdf8"];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.top = "-12px";
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${1.6 + Math.random() * 1.2}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3000);
+      }
+    }
+
+    /* ==================== MODALS & RESET ==================== */
+    function openRulesModal() {
+      const modal = document.getElementById("rules-modal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeRulesModal() {
+      const modal = document.getElementById("rules-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function showEndgameModal(wonAll) {
+      const modal = document.getElementById("endgame-modal");
+      if (!modal) return;
+
+      const revealedTotal = state.revealedSquares.filter(Boolean).length;
+      const iconEl = document.getElementById("endgame-icon");
+      const titleEl = document.getElementById("endgame-title");
+      const subtitleEl = document.getElementById("endgame-subtitle");
+      const revealedEl = document.getElementById("endgame-revealed");
+
+      if (revealedEl) revealedEl.textContent = `${revealedTotal}/${TOTAL_SQUARES}`;
+
+      if (wonAll) {
+        if (iconEl) iconEl.textContent = "🏆";
+        if (titleEl) titleEl.textContent = "Tổ chức Lao động Quốc tế (ILO)!";
+        if (subtitleEl) subtitleEl.textContent = "Tuyệt vời! Bạn đã mở khóa toàn bộ bức ảnh bí mật (ILO — Employment Opportunity).";
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    function closeEndgameModal() {
+      const modal = document.getElementById("endgame-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function resetGame() {
+      stopClueTimer();
+
+      state.currentIndex = -1;
+      state.questionShown = false;
+      state.revealedSquares = Array(TOTAL_SQUARES).fill(false);
+      state.unlockedClues = Array(TOTAL_SQUARES).fill(1);
+      state.questionActive = false;
+      state.gameCompleted = false;
+      state.clueElapsedMs = 0;
+      state.questionTimeLeft = QUESTION_TIMER_SECONDS;
+      state.questionTimeUpNotified = Array(TOTAL_SQUARES).fill(false);
+
+      clearFeedback();
+      updateGridVisuals();
+      renderQuestionPanel();
+    }
+
+    function bindGlobalEvents() {
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeEndgameModal();
+          closeRulesModal();
+        }
+      });
+    }
+
+    /* ==================== INITIALIZATION ==================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        closeRulesModal();
+        closeEndgameModal();
+
+        attachMysteryImageFallback();
+        buildGrid();
+        updateGridVisuals();
+        renderQuestionPanel();
+        bindGlobalEvents();
+      } catch (err) {
+        console.error("Error initializing Find the Job game:", err);
+      }
+    });
+  </script>
+</body>
+</html>
