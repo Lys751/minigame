@@ -325,7 +325,7 @@
             Select a Square to Begin
           </h2>
           <p class="text-sm text-slate-500 max-w-xs">
-            Click any numbered square (1–20) on the picture grid to view its clues and start the 15-second timer.
+            Click any numbered square (1–20) on the picture grid to view its clues and start the 10-second timer.
           </p>
         </div>
 
@@ -347,15 +347,15 @@
                 Timer
               </div>
               <div id="timer-seconds" class="font-mono text-lg font-extrabold text-amber-600">
-                15s
+                10s
               </div>
               <div id="clue-timer-label" class="text-[11px] font-semibold text-teal-700 mt-0.5">
-                Clue in 15s
+                Clue in 10s
               </div>
             </div>
           </div>
 
-          <!-- 15-Second Progress Bar -->
+          <!-- 10-Second Progress Bar -->
           <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div
               id="timer-progress-bar"
@@ -445,8 +445,8 @@
 
       <div class="p-6 sm:p-8 space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed overflow-y-auto">
         <p><strong>1. Objective:</strong> Guess all <strong>20 occupations</strong> and uncover the full 5×4 mystery picture.</p>
-        <p><strong>2. Selecting a Square:</strong> Click any numbered square (<strong>1–20</strong>) on the picture to display its question and start the <strong>15-second</strong> countdown.</p>
-        <p><strong>3. Progressive Clues:</strong> Each question starts with <strong>Clue 1 (Hard)</strong>. Every <strong>15 seconds</strong>, the next clue automatically unlocks (up to 3 clues), or you can click <em>Reveal Next Clue</em> anytime.</p>
+        <p><strong>2. Selecting a Square:</strong> Click any numbered square (<strong>1–20</strong>) on the picture to display its question and start the <strong>10-second</strong> countdown.</p>
+        <p><strong>3. Progressive Clues:</strong> Each question starts with <strong>Clue 1 (Hard)</strong>. Every <strong>10 seconds</strong>, the next clue automatically unlocks (up to 3 clues), or you can click <em>Reveal Next Clue</em> anytime.</p>
         <p><strong>4. Opening Pieces:</strong> Click <strong>Show Answer</strong> to reveal the occupation and open that piece of the mystery picture.</p>
         <p class="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-950">
           <strong>5. Scoring &amp; Team Winner:</strong> Guessing correctly with <strong>1 clue</strong> earns <strong>3 points</strong>, with <strong>2 clues</strong> earns <strong>2 points</strong>, and with <strong>3 clues</strong> earns <strong>1 point</strong>. The team with the highest score wins <strong>1 prize</strong>!
@@ -512,7 +512,7 @@
   <script>
     /* ==================== GAME DATA: 20 OCCUPATIONS ==================== */
     const TOTAL_TILES = 20;
-    const STEP_SECONDS = 15;
+    const STEP_SECONDS = 10;
 
     const QUESTIONS = [
       {
